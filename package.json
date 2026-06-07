@@ -1,0 +1,12 @@
+{
+  "name": "slug-archivist",
+  "version": "0.1.0",
+  "description": "Turn archive titles into URL slugs with transliteration, length caps, and collision suffixes.",
+  "type": "module",
+  "author": "Nora Bryant",
+  "license": "MIT",
+  "scripts": {
+    "start": "node --experimental-strip-types src/cli.ts",
+    "test": "node --test --experimental-strip-types tests/"
+  }
+}
