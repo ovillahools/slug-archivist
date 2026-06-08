@@ -1,0 +1,79 @@
+// Core slug helpers: transliteration, normalisation, and length caps.
+
+export interface SlugOptions {
+  maxLength?: number;
+  separator?: string;
+  lowercase?: boolean;
+}
+
+const EXTRA_MAP: Record<string, string> = {
+  "ß": "ss",
+  "æ": "ae",
+  "Æ": "ae",
+  "ø": "o",
+  "Ø": "o",
+  "œ": "oe",
+  "Œ": "oe",
+  "đ": "d",
+  "Đ": "d",
+  "ł": "l",
+  "Ł": "l",
+  "þ": "th",
+  "Þ": "th",
+  "ð": "d",
+  "Ð": "d",
+};
+
+export function transliterate(input: string): string {
+  let out = "";
+  for (const char of input.normalize("NFKD")) {
+    const mapped = EXTRA_MAP[char];
+    if (mapped !== undefined) {
+      out += mapped;
+      continue;
+    }
+    if (/\p{M}/u.test(char)) {
+      continue;
+    }
+    out += char;
+  }
+  return out;
+}
+
+function trimSeparator(value: string, separator: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value.startsWith(separator, start)) {
+    start += separator.length;
+  }
+  while (end > start && value.endsWith(separator, end)) {
+    end -= separator.length;
+  }
+  return value.slice(start, end);
+}
+
+function resolveSeparator(separator: string | undefined): string {
+  return separator !== undefined && separator.length > 0 ? separator : "-";
+}
+
+export function slugify(input: string, options: SlugOptions = {}): string {
+  const separator = resolveSeparator(options.separator);
+  const maxLength = Math.max(0, Math.trunc(options.maxLength ?? 0));
+  const lowercase = options.lowercase ?? true;
+
+  let text = transliterate(input);
+  if (lowercase) {
+    text = text.toLowerCase();
+  }
+  text = text.replace(/['\u2019]/g, "");
+  text = text.replace(/[^A-Za-z0-9]+/g, "-");
+  text = trimSeparator(text, "-");
+  if (separator !== "-") {
+    text = text.split("-").join(separator);
+  }
+  if (maxLength > 0 && text.length > maxLength) {
+    text = text.slice(0, maxLength);
+    text = trimSeparator(text, separator);
+  }
+  return text;
+}
