@@ -1,4 +1,4 @@
-// Core slug helpers: transliteration, normalisation, and length caps.
+// Core slug helpers: transliteration, normalisation, length caps, collisions.
 
 export interface SlugOptions {
   maxLength?: number;
@@ -76,4 +76,29 @@ export function slugify(input: string, options: SlugOptions = {}): string {
     text = trimSeparator(text, separator);
   }
   return text;
+}
+
+export function uniqueSlug(base: string, taken: Iterable<string> = [], separator = "-"): string {
+  const used = new Set<string>(taken);
+  if (!used.has(base)) {
+    return base;
+  }
+  let counter = 2;
+  while (used.has(`${base}${separator}${counter}`)) {
+    counter += 1;
+  }
+  return `${base}${separator}${counter}`;
+}
+
+export function slugifyMany(inputs: string[], options: SlugOptions = {}): string[] {
+  const separator = resolveSeparator(options.separator);
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const input of inputs) {
+    const base = slugify(input, options);
+    const slug = uniqueSlug(base, seen, separator);
+    seen.add(slug);
+    result.push(slug);
+  }
+  return result;
 }
